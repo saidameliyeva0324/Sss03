@@ -1,0 +1,1453 @@
+<!DOCTYPE html>
+<html lang="uz">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Informatika Fanidan Nazorat Testi</title>
+    <style>
+        :root {
+            --primary: #2563eb;
+            --primary-dark: #1d4ed8;
+            --primary-light: #eff6ff;
+            --secondary: #475569;
+            --success: #10b981;
+            --success-bg: #d1fae5;
+            --danger: #ef4444;
+            --danger-bg: #fee2e2;
+            --card: rgba(255, 255, 255, 0.90);
+            --text: #0f172a;
+            --muted: #64748b;
+            --border: rgba(203, 213, 225, 0.8);
+        }
+
+        * {
+            box-sizing: border-box;
+            margin: 0;
+            padding: 0;
+            font-family: 'Inter', 'Segoe UI', system-ui, -apple-system, sans-serif;
+        }
+
+        body {
+            min-height: 100vh;
+            display: flex;
+            flex-direction: column;
+            justify-content: center;
+            align-items: center;
+            padding: 20px;
+            position: relative;
+            overflow-x: hidden;
+            transition: background 1s ease;
+        }
+
+        /* Fasllar bo'yicha osmon fonlari */
+        body.season-winter {
+            background: linear-gradient(180deg, #09152b 0%, #162e58 52%, #294c82 100%);
+        }
+        body.season-spring {
+            background: linear-gradient(180deg, #38bdf8 0%, #bae6fd 55%, #e0f2fe 100%);
+        }
+        body.season-summer {
+            background: linear-gradient(180deg, #0284c7 0%, #38bdf8 55%, #fef08a 100%);
+        }
+        body.season-autumn {
+            background: linear-gradient(180deg, #7c2d12 0%, #c2410c 48%, #fb923c 100%);
+        }
+
+        /* Orqa fon tabiat va zarrachalar canvaslari */
+        #season-bg-canvas,
+        #season-particles-canvas,
+        #confetti-canvas {
+            position: fixed;
+            top: 0;
+            left: 0;
+            width: 100vw;
+            height: 100vh;
+            pointer-events: none;
+        }
+
+        #season-bg-canvas {
+            z-index: 1;
+        }
+
+        #season-particles-canvas {
+            z-index: 2;
+        }
+
+        #confetti-canvas {
+            z-index: 999;
+        }
+
+        /* NO NO NO overlay */
+        .no-no-overlay {
+            position: fixed;
+            inset: 0;
+            background: rgba(127, 29, 29, 0.32);
+            backdrop-filter: blur(4px);
+            display: flex;
+            justify-content: center;
+            align-items: center;
+            z-index: 998;
+            opacity: 0;
+            pointer-events: none;
+            transition: opacity 0.2s ease;
+        }
+
+        .no-no-overlay.active {
+            opacity: 1;
+        }
+
+        .no-no-banner {
+            background: linear-gradient(135deg, #dc2626, #991b1b);
+            color: #ffffff;
+            padding: 22px 44px;
+            border-radius: 22px;
+            font-size: clamp(2rem, 6vw, 3.5rem);
+            font-weight: 900;
+            letter-spacing: 4px;
+            text-transform: uppercase;
+            box-shadow: 0 20px 50px rgba(220, 38, 38, 0.6), inset 0 1px 0 rgba(255,255,255,0.4);
+            border: 2px solid rgba(255, 255, 255, 0.4);
+            transform: scale(0.6);
+        }
+
+        .no-no-overlay.active .no-no-banner {
+            animation: noNoShake 0.75s cubic-bezier(0.36, 0.07, 0.19, 0.97) both;
+        }
+
+        @keyframes noNoShake {
+            0% { transform: scale(0.5) rotate(0deg); }
+            20% { transform: scale(1.12) rotate(-7deg); }
+            40% { transform: scale(1.08) rotate(7deg); }
+            60% { transform: scale(1.1) rotate(-5deg); }
+            80% { transform: scale(1.04) rotate(4deg); }
+            100% { transform: scale(1) rotate(0deg); }
+        }
+
+        /* Fasl tanlash paneli */
+        .season-switcher {
+            position: relative;
+            z-index: 20;
+            display: flex;
+            gap: 8px;
+            background: rgba(15, 23, 42, 0.55);
+            backdrop-filter: blur(12px);
+            padding: 6px;
+            border-radius: 999px;
+            border: 1px solid rgba(255, 255, 255, 0.22);
+            margin-bottom: 16px;
+            box-shadow: 0 8px 24px rgba(0, 0, 0, 0.25);
+        }
+
+        .season-btn {
+            border: none;
+            background: transparent;
+            color: rgba(255, 255, 255, 0.85);
+            padding: 7px 14px;
+            border-radius: 999px;
+            font-size: 0.85rem;
+            font-weight: 600;
+            cursor: pointer;
+            transition: all 0.25s ease;
+            display: flex;
+            align-items: center;
+            gap: 5px;
+        }
+
+        .season-btn:hover {
+            background: rgba(255, 255, 255, 0.15);
+            color: #ffffff;
+        }
+
+        .season-btn.active {
+            background: #ffffff;
+            color: #0f172a;
+            box-shadow: 0 4px 12px rgba(0, 0, 0, 0.2);
+        }
+
+        /* Asosiy konteyner (Glassmorphism) */
+        .container {
+            background: var(--card);
+            backdrop-filter: blur(14px);
+            -webkit-backdrop-filter: blur(14px);
+            width: 100%;
+            max-width: 780px;
+            border-radius: 26px;
+            box-shadow: 0 25px 60px rgba(0, 0, 0, 0.35), 0 0 0 1px rgba(255, 255, 255, 0.45);
+            overflow: hidden;
+            position: relative;
+            z-index: 15;
+            margin-bottom: 65px; /* Pastdagi qor bobolar va archalar ko'rinib turishi uchun */
+        }
+
+        .header {
+            background: linear-gradient(135deg, #1e3a8a 0%, #2563eb 55%, #0284c7 100%);
+            color: white;
+            padding: 20px 28px;
+            display: flex;
+            justify-content: space-between;
+            align-items: center;
+            gap: 12px;
+            transition: background 0.8s ease;
+        }
+
+        body.season-spring .header {
+            background: linear-gradient(135deg, #059669 0%, #10b981 60%, #34d399 100%);
+        }
+        body.season-summer .header {
+            background: linear-gradient(135deg, #0284c7 0%, #0ea5e9 60%, #f59e0b 100%);
+        }
+        body.season-autumn .header {
+            background: linear-gradient(135deg, #9a3412 0%, #ea580c 60%, #d97706 100%);
+        }
+
+        .header-title-wrap {
+            display: flex;
+            align-items: center;
+            gap: 12px;
+        }
+
+        .header-icon {
+            width: 44px;
+            height: 44px;
+            border-radius: 13px;
+            background: rgba(255, 255, 255, 0.2);
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            font-size: 1.4rem;
+        }
+
+        .header h1 {
+            font-size: clamp(1.1rem, 2.5vw, 1.4rem);
+            font-weight: 700;
+        }
+
+        .header p {
+            font-size: 0.82rem;
+            opacity: 0.9;
+            margin-top: 2px;
+        }
+
+        .admin-btn {
+            background: rgba(255, 255, 255, 0.18);
+            color: white;
+            border: 1px solid rgba(255, 255, 255, 0.35);
+            padding: 9px 15px;
+            border-radius: 11px;
+            cursor: pointer;
+            font-size: 0.88rem;
+            font-weight: 600;
+            transition: all 0.2s ease;
+            white-space: nowrap;
+        }
+
+        .admin-btn:hover {
+            background: rgba(255, 255, 255, 0.3);
+            transform: translateY(-1px);
+        }
+
+        .content {
+            padding: 28px;
+        }
+
+        .hidden {
+            display: none !important;
+        }
+
+        .form-group {
+            margin-bottom: 18px;
+        }
+
+        .form-group label {
+            display: block;
+            margin-bottom: 7px;
+            font-weight: 600;
+            font-size: 0.94rem;
+            color: #1e293b;
+        }
+
+        .form-group input {
+            width: 100%;
+            padding: 13px 16px;
+            border: 2px solid var(--border);
+            border-radius: 13px;
+            font-size: 1rem;
+            background: rgba(255, 255, 255, 0.95);
+            transition: all 0.2s ease;
+        }
+
+        .form-group input:focus {
+            outline: none;
+            border-color: var(--primary);
+            box-shadow: 0 0 0 4px rgba(37, 99, 235, 0.15);
+        }
+
+        .info-box {
+            background: rgba(239, 246, 255, 0.85);
+            border: 1px solid #bfdbfe;
+            border-left: 5px solid var(--primary);
+            padding: 15px 18px;
+            border-radius: 14px;
+            margin-bottom: 22px;
+            font-size: 0.92rem;
+            line-height: 1.6;
+            color: #1e3a8a;
+        }
+
+        .info-box strong {
+            display: block;
+            margin-bottom: 5px;
+            font-size: 1rem;
+        }
+
+        .btn {
+            background: linear-gradient(135deg, #2563eb, #1d4ed8);
+            color: white;
+            border: none;
+            padding: 14px 24px;
+            border-radius: 13px;
+            font-size: 1rem;
+            font-weight: 600;
+            cursor: pointer;
+            width: 100%;
+            transition: all 0.2s ease;
+            box-shadow: 0 6px 16px rgba(37, 99, 235, 0.28);
+        }
+
+        .btn:hover {
+            transform: translateY(-1px);
+            box-shadow: 0 10px 22px rgba(37, 99, 235, 0.38);
+        }
+
+        .btn-danger {
+            background: linear-gradient(135deg, #ef4444, #b91c1c);
+            box-shadow: 0 6px 16px rgba(239, 68, 68, 0.25);
+        }
+
+        .btn-secondary {
+            background: linear-gradient(135deg, #64748b, #475569);
+            box-shadow: 0 6px 16px rgba(71, 85, 105, 0.22);
+        }
+
+        /* Test jarayoni */
+        .quiz-top {
+            display: flex;
+            justify-content: space-between;
+            align-items: center;
+            margin-bottom: 14px;
+            gap: 10px;
+        }
+
+        .progress-badge {
+            background: #eff6ff;
+            color: #1d4ed8;
+            padding: 8px 16px;
+            border-radius: 999px;
+            font-weight: 700;
+            font-size: 0.92rem;
+            border: 1px solid #bfdbfe;
+        }
+
+        .timer-box {
+            display: flex;
+            align-items: center;
+            gap: 7px;
+            font-weight: 800;
+            font-size: 1.08rem;
+            color: #1d4ed8;
+            background: #ffffff;
+            padding: 8px 16px;
+            border-radius: 999px;
+            border: 2px solid #cbd5e1;
+        }
+
+        .timer-box.warning {
+            color: #ffffff;
+            border-color: var(--danger);
+            background: var(--danger);
+            animation: pulse 0.65s infinite;
+        }
+
+        @keyframes pulse {
+            0% { transform: scale(1); }
+            50% { transform: scale(1.06); }
+            100% { transform: scale(1); }
+        }
+
+        .timer-bar-bg {
+            width: 100%;
+            height: 8px;
+            background: #e2e8f0;
+            border-radius: 999px;
+            margin-bottom: 22px;
+            overflow: hidden;
+        }
+
+        .timer-bar-fill {
+            height: 100%;
+            background: linear-gradient(90deg, #2563eb, #0ea5e9);
+            width: 100%;
+            border-radius: 999px;
+        }
+
+        .question-text {
+            font-size: clamp(1.08rem, 2.2vw, 1.24rem);
+            font-weight: 700;
+            margin-bottom: 20px;
+            line-height: 1.55;
+            color: #0f172a;
+        }
+
+        .options-list {
+            display: flex;
+            flex-direction: column;
+            gap: 12px;
+        }
+
+        .option-btn {
+            display: flex;
+            align-items: center;
+            text-align: left;
+            padding: 14px 18px;
+            border: 2px solid #e2e8f0;
+            border-radius: 15px;
+            background: rgba(255, 255, 255, 0.96);
+            cursor: pointer;
+            font-size: 0.98rem;
+            font-weight: 500;
+            color: #1e293b;
+            transition: all 0.18s ease;
+        }
+
+        .option-btn:hover:not(:disabled) {
+            border-color: var(--primary);
+            background: #f8faff;
+            transform: translateX(4px);
+        }
+
+        .option-letter {
+            display: inline-flex;
+            justify-content: center;
+            align-items: center;
+            width: 34px;
+            height: 34px;
+            border-radius: 10px;
+            background: #f1f5f9;
+            font-weight: 800;
+            margin-right: 14px;
+            color: #1d4ed8;
+            flex-shrink: 0;
+        }
+
+        .option-btn.correct {
+            border-color: var(--success);
+            background: var(--success-bg);
+            color: #065f46;
+            font-weight: 600;
+        }
+
+        .option-btn.correct .option-letter {
+            background: var(--success);
+            color: white;
+        }
+
+        .option-btn.wrong {
+            border-color: var(--danger);
+            background: var(--danger-bg);
+            color: #991b1b;
+            font-weight: 600;
+        }
+
+        .option-btn.wrong .option-letter {
+            background: var(--danger);
+            color: white;
+        }
+
+        /* Natija oynasi */
+        .result-card {
+            text-align: center;
+            padding: 8px 0;
+        }
+
+        .score-circle {
+            width: 140px;
+            height: 140px;
+            border-radius: 50%;
+            background: linear-gradient(145deg, #eff6ff, #ffffff);
+            border: 7px solid var(--primary);
+            box-shadow: 0 12px 28px rgba(37, 99, 235, 0.2);
+            display: flex;
+            flex-direction: column;
+            justify-content: center;
+            align-items: center;
+            margin: 18px auto 20px;
+        }
+
+        .score-circle span {
+            font-size: 2.1rem;
+            font-weight: 900;
+            color: #1d4ed8;
+        }
+
+        .score-circle small {
+            color: var(--muted);
+            font-weight: 700;
+            font-size: 0.95rem;
+        }
+
+        .student-summary {
+            background: rgba(248, 250, 252, 0.9);
+            padding: 18px 20px;
+            border-radius: 15px;
+            margin: 16px 0 24px;
+            text-align: left;
+            border: 1px solid #e2e8f0;
+        }
+
+        .student-summary p {
+            margin: 7px 0;
+            font-size: 0.97rem;
+            color: #334155;
+        }
+
+        /* Admin jadvali */
+        .table-wrapper {
+            overflow-x: auto;
+            margin: 18px 0;
+            max-height: 340px;
+            border: 1px solid #e2e8f0;
+            border-radius: 14px;
+            background: #ffffff;
+        }
+
+        table {
+            width: 100%;
+            border-collapse: collapse;
+            font-size: 0.92rem;
+        }
+
+        th, td {
+            padding: 12px 14px;
+            text-align: left;
+            border-bottom: 1px solid #e2e8f0;
+        }
+
+        th {
+            background: #f1f5f9;
+            font-weight: 700;
+            color: #334155;
+            position: sticky;
+            top: 0;
+        }
+
+        .badge-pass {
+            background: var(--success-bg);
+            color: #065f46;
+            padding: 4px 10px;
+            border-radius: 8px;
+            font-weight: 700;
+            font-size: 0.84rem;
+        }
+
+        .badge-fail {
+            background: var(--danger-bg);
+            color: #991b1b;
+            padding: 4px 10px;
+            border-radius: 8px;
+            font-weight: 700;
+            font-size: 0.84rem;
+        }
+
+        .admin-actions {
+            display: flex;
+            gap: 12px;
+            margin-top: 16px;
+        }
+
+        @media (max-width: 560px) {
+            .season-switcher {
+                flex-wrap: wrap;
+                justify-content: center;
+                border-radius: 18px;
+            }
+            .content {
+                padding: 20px;
+            }
+            .admin-actions {
+                flex-direction: column;
+            }
+        }
+    </style>
+</head>
+<body class="season-winter">
+
+<!-- Orqa fon tabiat manzarasi (Qor bobolar, archalar, fasllar) -->
+<canvas id="season-bg-canvas"></canvas>
+<!-- Orqa fon yog'ayotgan qor parchalari / barglar / gulbarglar -->
+<canvas id="season-particles-canvas"></canvas>
+<!-- To'g'ri javob konfetti parchalari -->
+<canvas id="confetti-canvas"></canvas>
+
+<!-- Noto'g'ri javobda chiqadigan NO NO NO ekrani -->
+<div class="no-no-overlay" id="no-no-overlay">
+    <div class="no-no-banner">NO NO NO</div>
+</div>
+
+<!-- Fasllar almashinuvi tugmalari -->
+<div class="season-switcher" title="Fasl manzarasini almashtirish">
+    <button class="season-btn active" data-season="winter" onclick="setSeason('winter')">❄️ Qish</button>
+    <button class="season-btn" data-season="spring" onclick="setSeason('spring')">🌸 Bahor</button>
+    <button class="season-btn" data-season="summer" onclick="setSeason('summer')">☀️ Yoz</button>
+    <button class="season-btn" data-season="autumn" onclick="setSeason('autumn')">🍂 Kuz</button>
+</div>
+
+<div class="container">
+    <div class="header">
+        <div class="header-title-wrap">
+            <div class="header-icon">💻</div>
+            <div>
+                <h1>Informatika Fanidan Test</h1>
+                <p>Kollej nazorat tizimi • 40 bazadan 10 savol</p>
+            </div>
+        </div>
+        <button class="admin-btn" onclick="openAdminModal()">🔒 Admin Panel</button>
+    </div>
+
+    <div class="content">
+        <!-- 1. TALABA KIRISH OYNASI -->
+        <div id="start-screen">
+            <div class="info-box">
+                <strong>📋 Test topshirish qoidalari</strong>
+                • Umumiy bazadagi 40 ta savoldan har safar tasodifiy <b>10 ta</b> savol beriladi.<br>
+                • Har bir savol uchun <b>10 soniya</b> vaqt ajratiladi.<br>
+                • Vaqt tugasa, savol avtomatik keyingi savolga o‘tadi va <b>NO NO NO</b> belgilanadi.<br>
+                • Test yakunlangach, natija saqlanadi va qayta ishlash tugmasi bo‘lmaydi.
+            </div>
+
+            <div class="form-group">
+                <label for="fullName">Talabaning Ism va Familiyasi</label>
+                <input type="text" id="fullName" placeholder="Masalan: Karimov Sardor" required>
+            </div>
+
+            <div class="form-group">
+                <label for="groupName">Guruh raqami / nomi</label>
+                <input type="text" id="groupName" placeholder="Masalan: 214-guruh" required>
+            </div>
+
+            <button class="btn" onclick="startQuiz()">🚀 Testni boshlash</button>
+        </div>
+
+        <!-- 2. TEST JARAYONI OYNASI -->
+        <div id="quiz-screen" class="hidden">
+            <div class="quiz-top">
+                <span class="progress-badge" id="question-counter">Savol: 1 / 10</span>
+                <div class="timer-box" id="timer-box">⏱ <span id="time-left">10</span> s</div>
+            </div>
+
+            <div class="timer-bar-bg">
+                <div class="timer-bar-fill" id="timer-bar"></div>
+            </div>
+
+            <div class="question-text" id="question-text">Savol matni...</div>
+
+            <div class="options-list" id="options-container"></div>
+        </div>
+
+        <!-- 3. NATIJA OYNASI -->
+        <div id="result-screen" class="hidden result-card">
+            <h2>🎉 Test Yakunlandi!</h2>
+            <p style="color: var(--muted);">Sizning natijangiz tizimga muvaffaqiyatli saqlandi.</p>
+
+            <div class="score-circle">
+                <span id="final-score">0/10</span>
+                <small id="final-percent">0%</small>
+            </div>
+
+            <div class="student-summary" id="student-summary"></div>
+
+            <button class="btn btn-secondary" onclick="goHome()">🏠 Bosh sahifaga qaytish</button>
+        </div>
+
+        <!-- 4. ADMIN PAROL KIRITISH OYNASI -->
+        <div id="admin-login-screen" class="hidden">
+            <h3 style="margin-bottom: 10px; font-size: 1.25rem;">🔐 Admin Panelga Kirish</h3>
+            <p style="color: var(--muted); margin-bottom: 18px; font-size: 0.94rem;">
+                Talabalar natijalarini ko‘rish va tarixni tozalash uchun o‘qituvchi parolini kiriting.
+            </p>
+            <div class="form-group">
+                <label for="adminPassword">Maxfiy parol</label>
+                <input type="password" id="adminPassword" placeholder="Parolni kiriting...">
+            </div>
+            <div style="display: flex; gap: 12px;">
+                <button class="btn" onclick="verifyAdmin()">Kirish</button>
+                <button class="btn btn-secondary" onclick="goHome()">Bekor qilish</button>
+            </div>
+        </div>
+
+        <!-- 5. ADMIN PANEL -->
+        <div id="admin-dashboard-screen" class="hidden">
+            <div style="display: flex; justify-content: space-between; align-items: center;">
+                <h3 style="font-size: 1.2rem;">📊 Topshirilgan Testlar Tarixi</h3>
+                <span id="total-records" style="font-weight: 700; color: #1d4ed8;">Jami: 0 ta</span>
+            </div>
+
+            <div class="table-wrapper">
+                <table>
+                    <thead>
+                        <tr>
+                            <th>№</th>
+                            <th>Ism Familiya</th>
+                            <th>Guruh</th>
+                            <th>Natija</th>
+                            <th>Sana va vaqt</th>
+                        </tr>
+                    </thead>
+                    <tbody id="history-table-body"></tbody>
+                </table>
+            </div>
+
+            <div class="admin-actions">
+                <button class="btn btn-danger" onclick="clearHistory()">🗑 Tarixni tozalash</button>
+                <button class="btn btn-secondary" onclick="goHome()">Chiqish</button>
+            </div>
+        </div>
+    </div>
+</div>
+
+<script>
+    // ==========================================
+    // 1. FASLLAR ALMAShINUVI VA TABIAT MANZARASI
+    // ==========================================
+    const bgCanvas = document.getElementById('season-bg-canvas');
+    const bgCtx = bgCanvas.getContext('2d');
+    const partCanvas = document.getElementById('season-particles-canvas');
+    const partCtx = partCanvas.getContext('2d');
+
+    let currentSeason = 'winter';
+    let seasonParticles = [];
+
+    function resizeSeasonCanvases() {
+        bgCanvas.width = window.innerWidth;
+        bgCanvas.height = window.innerHeight;
+        partCanvas.width = window.innerWidth;
+        partCanvas.height = window.innerHeight;
+        drawSeasonScenery();
+    }
+    window.addEventListener('resize', resizeSeasonCanvases);
+
+    function setSeason(season) {
+        currentSeason = season;
+        document.body.className = `season-${season}`;
+        document.querySelectorAll('.season-btn').forEach(btn => {
+            btn.classList.toggle('active', btn.dataset.season === season);
+        });
+        initSeasonParticles();
+        drawSeasonScenery();
+    }
+
+    // Archa chizish funksiyasi
+    function drawPineTree(ctx, x, y, scale, snowy) {
+        ctx.save();
+        ctx.translate(x, y);
+        ctx.scale(scale, scale);
+
+        // Tana
+        ctx.fillStyle = '#4a2c18';
+        ctx.fillRect(-6, -18, 12, 20);
+
+        // 3 qavat yashil shoxlar
+        const layers = [
+            { yTop: -115, yBot: -65, width: 32 },
+            { yTop: -85, yBot: -38, width: 44 },
+            { yTop: -55, yBot: -14, width: 56 }
+        ];
+
+        layers.forEach((l, idx) => {
+            ctx.beginPath();
+            ctx.moveTo(0, l.yTop);
+            ctx.lineTo(-l.width, l.yBot);
+            ctx.lineTo(l.width, l.yBot);
+            ctx.closePath();
+            ctx.fillStyle = idx === 0 ? '#15803d' : idx === 1 ? '#166534' : '#14532d';
+            ctx.fill();
+
+            // Qishda shoxlar ustidagi qor qatlami
+            if (snowy) {
+                ctx.beginPath();
+                ctx.moveTo(0, l.yTop);
+                ctx.lineTo(-l.width * 0.55, l.yTop + (l.yBot - l.yTop) * 0.48);
+                ctx.quadraticCurveTo(0, l.yTop + (l.yBot - l.yTop) * 0.35, l.width * 0.55, l.yTop + (l.yBot - l.yTop) * 0.48);
+                ctx.closePath();
+                ctx.fillStyle = '#f8fafc';
+                ctx.fill();
+            }
+        });
+
+        ctx.restore();
+    }
+
+    // Kichik Qor Bobo chizish funksiyasi
+    function drawSnowman(ctx, x, y, scale) {
+        ctx.save();
+        ctx.translate(x, y);
+        ctx.scale(scale, scale);
+
+        // Pastki shar
+        ctx.beginPath();
+        ctx.arc(0, -22, 22, 0, Math.PI * 2);
+        ctx.fillStyle = '#ffffff';
+        ctx.fill();
+        ctx.strokeStyle = '#cbd5e1';
+        ctx.lineWidth = 1.5;
+        ctx.stroke();
+
+        // O'rta shar
+        ctx.beginPath();
+        ctx.arc(0, -52, 16, 0, Math.PI * 2);
+        ctx.fillStyle = '#ffffff';
+        ctx.fill();
+        ctx.stroke();
+
+        // Bosh
+        ctx.beginPath();
+        ctx.arc(0, -75, 11.5, 0, Math.PI * 2);
+        ctx.fillStyle = '#ffffff';
+        ctx.fill();
+        ctx.stroke();
+
+        // Qizil sharf
+        ctx.fillStyle = '#ef4444';
+        ctx.fillRect(-13, -65, 26, 5);
+        ctx.fillRect(5, -62, 5, 16);
+
+        // Ko'zlar
+        ctx.fillStyle = '#0f172a';
+        ctx.beginPath();
+        ctx.arc(-4, -78, 1.7, 0, Math.PI * 2);
+        ctx.arc(4, -78, 1.7, 0, Math.PI * 2);
+        ctx.fill();
+
+        // Sabzi burun
+        ctx.beginPath();
+        ctx.moveTo(0, -75);
+        ctx.lineTo(11, -73);
+        ctx.lineTo(0, -71);
+        ctx.closePath();
+        ctx.fillStyle = '#f97316';
+        ctx.fill();
+
+        // Tugmalar
+        ctx.fillStyle = '#1e293b';
+        [-56, -49, -42].forEach(by => {
+            ctx.beginPath();
+            ctx.arc(0, by, 1.6, 0, Math.PI * 2);
+            ctx.fill();
+        });
+
+        // Shox qo'llar
+        ctx.strokeStyle = '#78350f';
+        ctx.lineWidth = 2.2;
+        ctx.beginPath();
+        ctx.moveTo(-15, -52);
+        ctx.lineTo(-30, -62);
+        ctx.moveTo(15, -52);
+        ctx.lineTo(30, -62);
+        ctx.stroke();
+
+        // Paqircha / Shlyapa
+        ctx.fillStyle = '#1e293b';
+        ctx.fillRect(-14, -87, 28, 3.5);
+        ctx.fillRect(-9, -101, 18, 14);
+        ctx.fillStyle = '#ef4444';
+        ctx.fillRect(-9, -91, 18, 3);
+
+        ctx.restore();
+    }
+
+    // Bahor/Yoz/Kuz daraxti
+    function drawDeciduousTree(ctx, x, y, scale, leafColor1, leafColor2) {
+        ctx.save();
+        ctx.translate(x, y);
+        ctx.scale(scale, scale);
+
+        ctx.fillStyle = '#5c3a21';
+        ctx.fillRect(-6, -45, 12, 47);
+
+        const circles = [
+            { cx: 0, cy: -68, r: 28, c: leafColor1 },
+            { cx: -22, cy: -54, r: 22, c: leafColor2 },
+            { cx: 22, cy: -54, r: 22, c: leafColor2 },
+            { cx: 0, cy: -48, r: 24, c: leafColor1 }
+        ];
+        circles.forEach(item => {
+            ctx.beginPath();
+            ctx.arc(item.cx, item.cy, item.r, 0, Math.PI * 2);
+            ctx.fillStyle = item.c;
+            ctx.fill();
+        });
+        ctx.restore();
+    }
+
+    // Orqa fon manzarasini chizish
+    function drawSeasonScenery() {
+        const w = bgCanvas.width;
+        const h = bgCanvas.height;
+        bgCtx.clearRect(0, 0, w, h);
+
+        if (currentSeason === 'winter') {
+            // Yulduzlar va oy
+            bgCtx.fillStyle = 'rgba(255,255,255,0.75)';
+            for (let i = 0; i < 45; i++) {
+                const sx = (i * 197) % w;
+                const sy = (i * 89) % (h * 0.45);
+                bgCtx.beginPath();
+                bgCtx.arc(sx, sy, (i % 2) + 1, 0, Math.PI * 2);
+                bgCtx.fill();
+            }
+
+            // Yarim oy
+            bgCtx.beginPath();
+            bgCtx.arc(w - 95, 85, 32, 0, Math.PI * 2);
+            bgCtx.fillStyle = '#fef9c3';
+            bgCtx.fill();
+
+            // Orqa qor tepaligi
+            bgCtx.beginPath();
+            bgCtx.moveTo(0, h - 75);
+            bgCtx.quadraticCurveTo(w * 0.3, h - 125, w * 0.65, h - 80);
+            bgCtx.quadraticCurveTo(w * 0.85, h - 55, w, h - 90);
+            bgCtx.lineTo(w, h);
+            bgCtx.lineTo(0, h);
+            bgCtx.closePath();
+            bgCtx.fillStyle = '#cbd5e1';
+            bgCtx.fill();
+
+            // Oldingi oppoq qor qatlami
+            bgCtx.beginPath();
+            bgCtx.moveTo(0, h - 45);
+            bgCtx.quadraticCurveTo(w * 0.25, h - 75, w * 0.55, h - 45);
+            bgCtx.quadraticCurveTo(w * 0.8, h - 25, w, h - 55);
+            bgCtx.lineTo(w, h);
+            bgCtx.lineTo(0, h);
+            bgCtx.closePath();
+            bgCtx.fillStyle = '#f8fafc';
+            bgCtx.fill();
+
+            // Archalar va kichik qor bobolar (ekran kengligiga qarab)
+            const treePositions = [0.05, 0.16, 0.28, 0.72, 0.84, 0.94];
+            treePositions.forEach((ratio, i) => {
+                const scale = i % 2 === 0 ? 0.95 : 0.72;
+                drawPineTree(bgCtx, w * ratio, h - 38, scale, true);
+            });
+
+            const snowmanPositions = [0.11, 0.22, 0.78, 0.89];
+            snowmanPositions.forEach((ratio, i) => {
+                const scale = i % 2 === 0 ? 0.85 : 0.68;
+                drawSnowman(bgCtx, w * ratio, h - 24, scale);
+            });
+
+        } else if (currentSeason === 'spring') {
+            // Yashil tepaliklar
+            bgCtx.beginPath();
+            bgCtx.moveTo(0, h - 65);
+            bgCtx.quadraticCurveTo(w * 0.35, h - 115, w * 0.7, h - 65);
+            bgCtx.quadraticCurveTo(w * 0.9, h - 40, w, h - 75);
+            bgCtx.lineTo(w, h);
+            bgCtx.lineTo(0, h);
+            bgCtx.closePath();
+            bgCtx.fillStyle = '#4ade80';
+            bgCtx.fill();
+
+            bgCtx.beginPath();
+            bgCtx.moveTo(0, h - 38);
+            bgCtx.quadraticCurveTo(w * 0.5, h - 75, w, h - 40);
+            bgCtx.lineTo(w, h);
+            bgCtx.lineTo(0, h);
+            bgCtx.closePath();
+            bgCtx.fillStyle = '#22c55e';
+            bgCtx.fill();
+
+            [0.08, 0.2, 0.8, 0.92].forEach((r, i) => {
+                drawDeciduousTree(bgCtx, w * r, h - 32, i % 2 === 0 ? 0.95 : 0.75, '#f472b6', '#fbcfe8');
+            });
+
+        } else if (currentSeason === 'summer') {
+            // Quyosh
+            bgCtx.beginPath();
+            bgCtx.arc(w - 95, 85, 42, 0, Math.PI * 2);
+            bgCtx.fillStyle = '#fde047';
+            bgCtx.fill();
+
+            bgCtx.beginPath();
+            bgCtx.moveTo(0, h - 55);
+            bgCtx.quadraticCurveTo(w * 0.4, h - 105, w, h - 60);
+            bgCtx.lineTo(w, h);
+            bgCtx.lineTo(0, h);
+            bgCtx.closePath();
+            bgCtx.fillStyle = '#16a34a';
+            bgCtx.fill();
+
+            [0.07, 0.19, 0.81, 0.93].forEach((r, i) => {
+                drawDeciduousTree(bgCtx, w * r, h - 32, i % 2 === 0 ? 1.0 : 0.8, '#15803d', '#22c55e');
+            });
+
+        } else if (currentSeason === 'autumn') {
+            bgCtx.beginPath();
+            bgCtx.moveTo(0, h - 55);
+            bgCtx.quadraticCurveTo(w * 0.45, h - 105, w, h - 55);
+            bgCtx.lineTo(w, h);
+            bgCtx.lineTo(0, h);
+            bgCtx.closePath();
+            bgCtx.fillStyle = '#b45309';
+            bgCtx.fill();
+
+            [0.08, 0.2, 0.8, 0.92].forEach((r, i) => {
+                drawDeciduousTree(bgCtx, w * r, h - 32, i % 2 === 0 ? 0.95 : 0.75, '#ea580c', '#facc15');
+            });
+        }
+    }
+
+    // Zarrachalar (Qishda qor parchalari, bahorda gulbarglar, yozda uchqun/kapalak, kuzda barglar)
+    function initSeasonParticles() {
+        seasonParticles = [];
+        const count = currentSeason === 'winter' ? 95 : 45;
+        for (let i = 0; i < count; i++) {
+            seasonParticles.push({
+                x: Math.random() * window.innerWidth,
+                y: Math.random() * window.innerHeight,
+                r: Math.random() * 4 + 2,
+                speedY: Math.random() * 1.4 + 0.6,
+                speedX: (Math.random() - 0.5) * 0.9,
+                angle: Math.random() * Math.PI * 2,
+                spin: (Math.random() - 0.5) * 0.04
+            });
+        }
+    }
+
+    function animateSeasonParticles() {
+        const w = partCanvas.width;
+        const h = partCanvas.height;
+        partCtx.clearRect(0, 0, w, h);
+
+        seasonParticles.forEach(p => {
+            p.y += p.speedY;
+            p.x += p.speedX + Math.sin(p.angle) * 0.35;
+            p.angle += p.spin;
+
+            if (p.y > h + 10) {
+                p.y = -10;
+                p.x = Math.random() * w;
+            }
+            if (p.x > w + 10) p.x = -10;
+            if (p.x < -10) p.x = w + 10;
+
+            partCtx.save();
+            partCtx.translate(p.x, p.y);
+            partCtx.rotate(p.angle);
+
+            if (currentSeason === 'winter') {
+                // Qor parchasi
+                partCtx.beginPath();
+                partCtx.arc(0, 0, p.r, 0, Math.PI * 2);
+                partCtx.fillStyle = 'rgba(255, 255, 255, 0.88)';
+                partCtx.fill();
+            } else if (currentSeason === 'spring') {
+                // Pushti gulbarg
+                partCtx.beginPath();
+                partCtx.ellipse(0, 0, p.r * 1.4, p.r * 0.8, 0, 0, Math.PI * 2);
+                partCtx.fillStyle = 'rgba(244, 114, 182, 0.85)';
+                partCtx.fill();
+            } else if (currentSeason === 'summer') {
+                // Yorqin quyosh zarralari
+                partCtx.beginPath();
+                partCtx.arc(0, 0, p.r * 0.9, 0, Math.PI * 2);
+                partCtx.fillStyle = 'rgba(254, 240, 138, 0.75)';
+                partCtx.fill();
+            } else if (currentSeason === 'autumn') {
+                // Kuzgi barg
+                partCtx.beginPath();
+                partCtx.ellipse(0, 0, p.r * 1.7, p.r * 0.9, 0, 0, Math.PI * 2);
+                partCtx.fillStyle = p.r > 4 ? 'rgba(234, 88, 12, 0.85)' : 'rgba(250, 204, 21, 0.85)';
+                partCtx.fill();
+            }
+            partCtx.restore();
+        });
+
+        requestAnimationFrame(animateSeasonParticles);
+    }
+
+    // Boshlang'ich qish manzarasini ishga tushirish
+    resizeSeasonCanvases();
+    initSeasonParticles();
+    animateSeasonParticles();
+
+    // ==========================================
+    // 2. TEST BAZASI VA ASOSIY MANTIQ
+    // ==========================================
+    const questionBank = [
+        { q: "Informatika fani nimani o‘rganadi?", options: ["Axborotlarni yig‘ish, saqlash, qayta ishlash va uzatish usullarini", "Faqat kompyuter o‘yinlarini yaratish jarayonini", "Kompyuterning ichki elektr sxemalarini ta’mirlashni", "Internet tarmog‘ida ijtimoiy tarmoqlarni boshqarishni"], answer: 0 },
+        { q: "Axborotning eng kichik o‘lchov birligi nima?", options: ["Bayt", "Bit", "Kilobayt", "Megabayt"], answer: 1 },
+        { q: "1 Bayt necha bitga teng?", options: ["2 bit", "4 bit", "8 bit", "16 bit"], answer: 2 },
+        { q: "1 Kilobayt (KB) necha baytga teng?", options: ["1000 bayt", "1024 bayt", "512 bayt", "2048 bayt"], answer: 1 },
+        { q: "Kompyuterning 'miyasi' deb ataladigan asosiy qurilma qaysi?", options: ["Tezkor xotira (RAM)", "Qattiq disk (HDD/SSD)", "Markaziy protsessor (CPU)", "Ona plata (Motherboard)"], answer: 2 },
+        { q: "Kompyuter o‘chirilganda ma’lumotlari o‘chib ketadigan vaqtinchalik xotira qaysi?", options: ["Tezkor xotira (RAM)", "Doimiy xotira (ROM)", "Qattiq disk (SSD)", "Flesh-xotira"], answer: 0 },
+        { q: "Quyidagilardan qaysi biri ma’lumotlarni kiritish qurilmasi (Input) hisoblanadi?", options: ["Monitor", "Printer", "Klaviatura", "Kolonka (Karnay)"], answer: 2 },
+        { q: "Quyidagilardan qaysi biri ma’lumotlarni chiqarish qurilmasi (Output) hisoblanadi?", options: ["Skaner", "Sichqoncha", "Mikrofon", "Monitor"], answer: 3 },
+        { q: "Operatsion tizim nima?", options: ["Matn terish uchun mo‘ljallangan dastur", "Kompyuter apparati va foydalanuvchi o‘rtasidagi aloqani ta’minlovchi dasturlar majmui", "Kompyuterni viruslardan himoya qiluvchi dastur", "Internetga ulanish uchun maxsus kabel"], answer: 1 },
+        { q: "Quyidagilardan qaysi biri operatsion tizimga misol bo‘la olmaydi?", options: ["Windows 11", "Linux Ubuntu", "macOS", "Microsoft Word"], answer: 3 },
+        { q: "Ikkilik sanoq sistemasida qaysi raqamlardan foydalaniladi?", options: ["0 va 1", "1 va 2", "0 dan 9 gacha", "0 dan 7 gacha"], answer: 0 },
+        { q: "O‘nlik sanoq sistemasidagi 5 soni ikkilik sanoq sistemasida qanday yoziladi?", options: ["100", "101", "110", "111"], answer: 1 },
+        { q: "Algoritm nima?", options: ["Kompyuterning texnik tavsifi", "Qo‘yilgan maqsadga erishish uchun bajariladigan aniq va chekli buyruqlar ketma-ketligi", "Internet sahifalarining manzili", "Dasturlash tillarining umumiy nomi"], answer: 1 },
+        { q: "Algoritmning asosiy turlari qaysilar?", options: ["Chiziqli, tarmoqlanuvchi, takrorlanuvchi", "Oddiy, murakkab, aralash", "Matnli, grafikli, jadvalli", "Kirish, chiqish, saqlash"], answer: 0 },
+        { q: "Klaviatura orqali nusxa olish (Copy) tugmalar birikmasi qaysi?", options: ["Ctrl + V", "Ctrl + X", "Ctrl + C", "Ctrl + Z"], answer: 2 },
+        { q: "Oxirgi bajarilgan amalni bekor qilish (Undo) uchun qaysi tugmalar bosiladi?", options: ["Ctrl + S", "Ctrl + Z", "Ctrl + A", "Alt + F4"], answer: 1 },
+        { q: "Microsoft Word dasturida yaratilgan hujjatlarning standart kengaytmasi qaysi?", options: [".xlsx", ".pptx", ".docx", ".jpg"], answer: 2 },
+        { q: "Microsoft Excel elektron jadvalida formulalar qaysi belgi bilan boshlanadi?", options: ["+ (plyus)", "= (tenglik)", "# (panjara)", "* (yulduzcha)"], answer: 1 },
+        { q: "Excel dasturida A1 dan A10 gacha bo‘lgan kataklar yig‘indisini hisoblash formulasi qaysi?", options: ["=AVERAGE(A1:A10)", "=COUNT(A1:A10)", "=SUM(A1:A10)", "=MAX(A1:A10)"], answer: 2 },
+        { q: "Taqdimotlar (slaydlar) yaratish uchun mo‘ljallangan dastur qaysi?", options: ["MS Access", "MS PowerPoint", "MS Excel", "MS Publisher"], answer: 1 },
+        { q: "Kompyuter virusi nima?", options: ["Kompyuter changlanishidan kelib chiqadigan nosozlik", "O‘z-o‘zidan ko‘payish va ma’lumotlarga zarar yetkazish xususiyatiga ega maxsus dastur", "Internet tezligini oshiruvchi dastur", "Monitor ekranining kuyib qolishi"], answer: 1 },
+        { q: "Quyidagilardan qaysi biri antivirus dasturi hisoblanadi?", options: ["WinRAR", "Google Chrome", "Kaspersky", "Adobe Photoshop"], answer: 2 },
+        { q: "Arxivator dasturlarning asosiy vazifasi nima?", options: ["Fayllar hajmini siqish va bitta arxivga jamlash", "Rasmlarni tahrirlash", "Kompyuterni viruslardan tozalash", "Audio va video fayllarni ijro etish"], answer: 0 },
+        { q: "WWW qisqartmasi nimani anglatadi?", options: ["World Windows Web", "World Wide Web", "Web World Wide", "Wide Wireless Web"], answer: 1 },
+        { q: "Brauzer (Browser) nima?", options: ["Matn muharriri", "Veb-sahifalarni ko‘rish va internetda ishlash uchun mo‘ljallangan dastur", "Fayllarni saqlash qurilmasi", "Lokal tarmoq kabeli"], answer: 1 },
+        { q: "Quyidagilardan qaysi biri qidiruv tizimi (Search engine) hisoblanadi?", options: ["Telegram", "Windows", "Google", "Bluetooth"], answer: 2 },
+        { q: "Mahalliy (lokal) kompyuter tarmog‘i qanday qisqartma bilan belgilanadi?", options: ["LAN (Local Area Network)", "WAN (Wide Area Network)", "MAN (Metropolitan Area Network)", "Wi-Fi"], answer: 0 },
+        { q: "IP-manzil nima?", options: ["Elektron pochta paroli", "Tarmoqqa ulangan har bir qurilmaning noyob raqamli manzili", "Kompyuterning ishlab chiqarilgan yili", "Veb-saytning dizayn shabloni"], answer: 1 },
+        { q: "Elektron pochta manzilida foydalanuvchi nomi va domen nomini qaysi belgi ajratib turadi?", options: ["#", "&", "@", "$"], answer: 2 },
+        { q: "Quyidagi fayl kengaytmalaridan qaysi biri tasvir (rasm) fayliga tegishli?", options: [".mp3", ".png", ".mp4", ".txt"], answer: 1 },
+        { q: "Python, C++, Java va JavaScript nimalar hisoblanadi?", options: ["Operatsion tizimlar", "Antivirus dasturlari", "Dasturlash tillari", "Grafik muharrirlar"], answer: 2 },
+        { q: "HTML nima uchun ishlatiladi?", options: ["Veb-sahifalarning tuzilmasini (skeletini) yaratish uchun", "Ma’lumotlar bazasini boshqarish uchun", "Kompyuter o‘yinlari fizikasini hisoblash uchun", "Operatsion tizim o‘rnatish uchun"], answer: 0 },
+        { q: "Qog‘ozdagi matn yoki rasmni raqamli ko‘rinishga o‘tkazib kompyuterga kirituvchi qurilma qaysi?", options: ["Printer", "Skaner", "Plotter", "Proyektor"], answer: 1 },
+        { q: "SSD diskning an’anaviy HDD diskdan asosiy ustunligi nimada?", options: ["Hajmi har doim kichik bo‘ladi", "Ma’lumotlarni o‘qish va yozish tezligi ancha yuqori va shovqinsiz ishlaydi", "Faqat noutbuklarga o‘rnatiladi", "Elektr energiyasisiz ishlaydi"], answer: 1 },
+        { q: "Bulutli texnologiyalar (Cloud storage) nima imkoniyat beradi?", options: ["Kompyuterni suvdan himoya qilish", "Ma’lumotlarni internetdagi masofaviy serverlarda saqlash va istalgan qurilmadan kirish", "Ob-havo ma’lumotlarini bashorat qilish", "Kompyuter ekranini kattalashtirish"], answer: 1 },
+        { q: "Kompyuterda bir nechta dasturlar oynasi o‘rtasida tezkor almashish tugmalari qaysi?", options: ["Alt + Tab", "Ctrl + Alt + Del", "Shift + Delete", "Win + L"], answer: 0 },
+        { q: "Faylni 'Savat'ga (Korzina) tashlamasdan, kompyuterdan butunlay o‘chirish tugmalari qaysi?", options: ["Ctrl + Delete", "Shift + Delete", "Alt + Delete", "Tab + Delete"], answer: 1 },
+        { q: "Ma’lumotlar bazasini boshqarish tizimi (MBBT) qaysi qatorda to‘g‘ri ko‘rsatilgan?", options: ["Adobe Premiere", "MySQL", "CorelDRAW", "Notepad"], answer: 1 },
+        { q: "Kiberxavfsizlikda 'Phishing' (Fishing) nima?", options: ["Kompyuter tezligini oshirish usuli", "Soxta veb-sayt yoki xabarlar orqali foydalanuvchining parol va karta ma’lumotlarini o‘g‘irlash", "Yangi dasturiy ta’minot o‘rnatish", "Tarmoq kabelini ulash texnologiyasi"], answer: 1 },
+        { q: "Sun’iy intellekt (AI) nima?", options: ["Yangi turdagi monitor ekrani", "Inson aql-zakovatiga xos fikrlash va o‘rganish jarayonlarini taqlid qiluvchi texnologiya", "Faqat robotlar yasash san’ati", "Yuqori tezlikdagi internet protokoli"], answer: 1 }
+    ];
+
+    const ADMIN_PASS = "0324";
+    const STORAGE_KEY = "informatika_test_history_v1";
+    const QUESTION_TIME = 10;
+
+    let currentQuestions = [];
+    let currentIndex = 0;
+    let score = 0;
+    let studentName = "";
+    let studentGroup = "";
+    let timerInterval = null;
+    let timeLeft = QUESTION_TIME;
+    let isAnswered = false;
+
+    // KONFETTI ANIMATSIYASI (TO'G'RI JAVOBDA)
+    const canvas = document.getElementById('confetti-canvas');
+    const ctx = canvas.getContext('2d');
+    let confettiParticles = [];
+    let confettiAnimId = null;
+
+    function resizeConfettiCanvas() {
+        canvas.width = window.innerWidth;
+        canvas.height = window.innerHeight;
+    }
+    window.addEventListener('resize', resizeConfettiCanvas);
+    resizeConfettiCanvas();
+
+    function launchConfetti() {
+        const colors = ['#ff3b30', '#ff9500', '#ffcc00', '#34c759', '#00c7be', '#007aff', '#af52de', '#ff2d55'];
+        for (let i = 0; i < 120; i++) {
+            confettiParticles.push({
+                x: Math.random() * canvas.width,
+                y: Math.random() * canvas.height * 0.4 - 40,
+                w: Math.random() * 11 + 6,
+                h: Math.random() * 7 + 4,
+                color: colors[Math.floor(Math.random() * colors.length)],
+                vx: (Math.random() - 0.5) * 8,
+                vy: Math.random() * 5 + 3,
+                angle: Math.random() * Math.PI * 2,
+                spin: (Math.random() - 0.5) * 0.25,
+                opacity: 1
+            });
+        }
+        if (!confettiAnimId) {
+            animateConfetti();
+        }
+    }
+
+    function animateConfetti() {
+        ctx.clearRect(0, 0, canvas.width, canvas.height);
+        confettiParticles.forEach(p => {
+            p.x += p.vx;
+            p.y += p.vy;
+            p.vy += 0.12;
+            p.vx *= 0.99;
+            p.angle += p.spin;
+            if (p.y > canvas.height - 60) {
+                p.opacity -= 0.03;
+            }
+
+            ctx.save();
+            ctx.globalAlpha = Math.max(0, p.opacity);
+            ctx.translate(p.x, p.y);
+            ctx.rotate(p.angle);
+            ctx.fillStyle = p.color;
+            ctx.fillRect(-p.w / 2, -p.h / 2, p.w, p.h);
+            ctx.restore();
+        });
+
+        confettiParticles = confettiParticles.filter(p => p.opacity > 0 && p.y < canvas.height + 50);
+
+        if (confettiParticles.length > 0) {
+            confettiAnimId = requestAnimationFrame(animateConfetti);
+        } else {
+            ctx.clearRect(0, 0, canvas.width, canvas.height);
+            confettiAnimId = null;
+        }
+    }
+
+    // NO NO NO OGOHLANTIRUVI
+    function showNoNoNo() {
+        const overlay = document.getElementById('no-no-overlay');
+        overlay.classList.remove('active');
+        void overlay.offsetWidth;
+        overlay.classList.add('active');
+        setTimeout(() => {
+            overlay.classList.remove('active');
+        }, 900);
+    }
+
+    // EKRANLARNI BOSHQARISH
+    function showScreen(screenId) {
+        const screens = ['start-screen', 'quiz-screen', 'result-screen', 'admin-login-screen', 'admin-dashboard-screen'];
+        screens.forEach(id => document.getElementById(id).classList.add('hidden'));
+        document.getElementById(screenId).classList.remove('hidden');
+    }
+
+    function goHome() {
+        clearInterval(timerInterval);
+        document.getElementById('fullName').value = "";
+        document.getElementById('groupName').value = "";
+        document.getElementById('adminPassword').value = "";
+        showScreen('start-screen');
+    }
+
+    function shuffleArray(array) {
+        const arr = [...array];
+        for (let i = arr.length - 1; i > 0; i--) {
+            const j = Math.floor(Math.random() * (i + 1));
+            [arr[i], arr[j]] = [arr[j], arr[i]];
+        }
+        return arr;
+    }
+
+    function startQuiz() {
+        studentName = document.getElementById('fullName').value.trim();
+        studentGroup = document.getElementById('groupName').value.trim();
+
+        if (!studentName || !studentGroup) {
+            alert("Iltimos, ism-familiyangiz va guruhingizni to‘liq kiriting!");
+            return;
+        }
+
+        currentQuestions = shuffleArray(questionBank).slice(0, 10);
+        currentIndex = 0;
+        score = 0;
+
+        showScreen('quiz-screen');
+        loadQuestion();
+    }
+
+    function loadQuestion() {
+        clearInterval(timerInterval);
+        isAnswered = false;
+        timeLeft = QUESTION_TIME;
+
+        const qObj = currentQuestions[currentIndex];
+        document.getElementById('question-counter').textContent = `Savol: ${currentIndex + 1} / 10`;
+        document.getElementById('question-text').textContent = `${currentIndex + 1}. ${qObj.q}`;
+
+        const optionsContainer = document.getElementById('options-container');
+        optionsContainer.innerHTML = "";
+
+        const letters = ['A', 'B', 'C', 'D'];
+        qObj.options.forEach((optText, idx) => {
+            const btn = document.createElement('button');
+            btn.className = 'option-btn';
+            btn.innerHTML = `<span class="option-letter">${letters[idx]}</span> <span>${optText}</span>`;
+            btn.onclick = () => selectAnswer(idx, btn);
+            optionsContainer.appendChild(btn);
+        });
+
+        startTimer();
+    }
+
+    function startTimer() {
+        const timeDisplay = document.getElementById('time-left');
+        const timerBox = document.getElementById('timer-box');
+        const timerBar = document.getElementById('timer-bar');
+
+        timerBox.classList.remove('warning');
+        timerBar.style.transition = 'none';
+        timerBar.style.width = '100%';
+        timerBar.style.background = 'linear-gradient(90deg, #2563eb, #0ea5e9)';
+        timeDisplay.textContent = timeLeft;
+
+        setTimeout(() => {
+            timerBar.style.transition = `width ${QUESTION_TIME}s linear`;
+            timerBar.style.width = '0%';
+        }, 50);
+
+        timerInterval = setInterval(() => {
+            timeLeft--;
+            timeDisplay.textContent = timeLeft;
+
+            if (timeLeft <= 3) {
+                timerBox.classList.add('warning');
+                timerBar.style.background = 'linear-gradient(90deg, #ef4444, #dc2626)';
+            }
+
+            if (timeLeft <= 0) {
+                clearInterval(timerInterval);
+                handleTimeOut();
+            }
+        }, 1000);
+    }
+
+    function handleTimeOut() {
+        if (isAnswered) return;
+        isAnswered = true;
+
+        const correctIdx = currentQuestions[currentIndex].answer;
+        const buttons = document.querySelectorAll('.option-btn');
+        buttons.forEach((btn, idx) => {
+            btn.disabled = true;
+            if (idx === correctIdx) {
+                btn.classList.add('correct');
+            }
+        });
+
+        showNoNoNo();
+
+        setTimeout(() => {
+            nextQuestion();
+        }, 1100);
+    }
+
+    function selectAnswer(selectedIdx, clickedBtn) {
+        if (isAnswered) return;
+        isAnswered = true;
+        clearInterval(timerInterval);
+
+        const correctIdx = currentQuestions[currentIndex].answer;
+        const buttons = document.querySelectorAll('.option-btn');
+
+        buttons.forEach((btn, idx) => {
+            btn.disabled = true;
+            if (idx === correctIdx) {
+                btn.classList.add('correct');
+            }
+        });
+
+        if (selectedIdx === correctIdx) {
+            score++;
+            launchConfetti();
+        } else {
+            clickedBtn.classList.add('wrong');
+            showNoNoNo();
+        }
+
+        setTimeout(() => {
+            nextQuestion();
+        }, 1050);
+    }
+
+    function nextQuestion() {
+        currentIndex++;
+        if (currentIndex < currentQuestions.length) {
+            loadQuestion();
+        } else {
+            finishQuiz();
+        }
+    }
+
+    function finishQuiz() {
+        clearInterval(timerInterval);
+        const percent = Math.round((score / 10) * 100);
+        const now = new Date();
+        const dateStr = now.toLocaleDateString('uz-UZ') + ' ' + now.toLocaleTimeString('uz-UZ', { hour: '2-digit', minute: '2-digit' });
+
+        const record = {
+            name: studentName,
+            group: studentGroup,
+            score: score,
+            total: 10,
+            percent: percent,
+            date: dateStr
+        };
+
+        const history = JSON.parse(localStorage.getItem(STORAGE_KEY) || "[]");
+        history.unshift(record);
+        localStorage.setItem(STORAGE_KEY, JSON.stringify(history));
+
+        document.getElementById('final-score').textContent = `${score}/10`;
+        document.getElementById('final-percent').textContent = `${percent}%`;
+        document.getElementById('student-summary').innerHTML = `
+            <p><strong>👤 Talaba:</strong> ${studentName}</p>
+            <p><strong>👥 Guruh:</strong> ${studentGroup}</p>
+            <p><strong>✅ To‘g‘ri javoblar:</strong> ${score} ta (10 tadan)</p>
+            <p><strong>🕒 Topshirilgan vaqt:</strong> ${dateStr}</p>
+        `;
+
+        showScreen('result-screen');
+    }
+
+    // ADMIN PANEL FUNKSIYALARI
+    function openAdminModal() {
+        clearInterval(timerInterval);
+        document.getElementById('adminPassword').value = "";
+        showScreen('admin-login-screen');
+    }
+
+    function verifyAdmin() {
+        const enteredPass = document.getElementById('adminPassword').value;
+        if (enteredPass === ADMIN_PASS) {
+            renderHistoryTable();
+            showScreen('admin-dashboard-screen');
+        } else {
+            alert("Noto‘g‘ri parol! Kirish rad etildi.");
+            document.getElementById('adminPassword').value = "";
+        }
+    }
+
+    function renderHistoryTable() {
+        const history = JSON.parse(localStorage.getItem(STORAGE_KEY) || "[]");
+        const tbody = document.getElementById('history-table-body');
+        document.getElementById('total-records').textContent = `Jami: ${history.length} ta`;
+
+        if (history.length === 0) {
+            tbody.innerHTML = `<tr><td colspan="5" style="text-align:center; color:#64748b; padding:22px;">Hozircha test natijalari mavjud emas.</td></tr>`;
+            return;
+        }
+
+        tbody.innerHTML = history.map((item, index) => `
+            <tr>
+                <td>${index + 1}</td>
+                <td><strong>${item.name}</strong></td>
+                <td>${item.group}</td>
+                <td><span class="${item.score >= 6 ? 'badge-pass' : 'badge-fail'}">${item.score}/${item.total} (${item.percent}%)</span></td>
+                <td>${item.date}</td>
+            </tr>
+        `).join('');
+    }
+
+    function clearHistory() {
+        if (confirm("Diqqat! Barcha talabalarning test natijalari butunlay o‘chiriladi. Tasdiqlaysizmi?")) {
+            localStorage.removeItem(STORAGE_KEY);
+            renderHistoryTable();
+            alert("Barcha natijalar tarixi muvaffaqiyatli tozalandi.");
+        }
+    }
+</script>
+
+</body>
+</html>
